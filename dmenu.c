@@ -637,6 +637,7 @@ static void keypress(XKeyEvent *ev)
 	{
 		switch (ksym)
 		{
+		case XK_ISO_Left_Tab:
 		case XK_Tab:
 			ksym = XK_Up;
 			break;
