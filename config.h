@@ -3,6 +3,7 @@
 
 static int topbar = 1;						 /* -b   option; if 0, dmenu appears at bottom     */
 static int fuzzy = 1;						 /* -F   option; if 0, dmenu doesn't use fuzzy matching */
+static int display_only = 0;				 /* -d   option; if 1, items are display-only: never filtered, highlighted or selected, and Return always returns the input text */
 static int draw_input = 1;					 /* -noi option; if 0, the input will not be drawn by default */
 static int centered = 0;					 /* -c   option; centers dmenu on screen */
 static int min_width = 500;					 /* minimum width when centered */

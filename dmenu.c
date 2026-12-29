@@ -154,7 +154,7 @@ static void drawhighlights(struct item *item, int x, int y, int maxw)
 	int i, indent;
 	char c, *highlight;
 
-	if (!(strlen(item->text) && strlen(text)))
+	if (display_only || !(strlen(item->text) && strlen(text)))
 		return;
 
 	drw_setscheme(drw, scheme[item == sel ? SchemeSelHighlight : SchemeNormHighlight]);
@@ -408,6 +408,18 @@ void fuzzymatch(void)
 
 static void match(void)
 {
+	if (display_only)
+	{
+		/* display-only: show every item, in stdin order, unfiltered */
+		struct item *item;
+		matches = matchend = NULL;
+		for (item = items; item && item->text; item++)
+			appenditem(item, &matches, &matchend);
+		curr = matches;
+		sel = NULL;
+		calcoffsets();
+		return;
+	}
 	if (fuzzy)
 	{
 		fuzzymatch();
@@ -676,6 +688,25 @@ static void keypress(XKeyEvent *ev)
 		}
 	}
 
+	if (display_only)
+	{
+		/* display-only items cannot be selected: ignore list navigation
+		 * (Home/End/Left/Right keep their cursor behaviour below) */
+		switch (ksym)
+		{
+		case XK_Up:
+		case XK_Down:
+		case XK_Next:
+		case XK_Prior:
+		case XK_KP_Up:
+		case XK_KP_Down:
+		case XK_KP_Next:
+		case XK_KP_Prior:
+		case XK_Tab:
+			goto draw;
+		}
+	}
+
 	switch (ksym)
 	{
 	default:
@@ -787,7 +818,7 @@ static void keypress(XKeyEvent *ev)
 		break;
 	case XK_Return:
 	case XK_KP_Enter:
-		puts((sel && !(ev->state & ShiftMask)) ? sel->text : text);
+		puts((sel && !display_only && !(ev->state & ShiftMask)) ? sel->text : text);
 		if (!(ev->state & ControlMask))
 		{
 			cleanup();
@@ -1081,7 +1112,7 @@ static void setup(void)
 
 static void usage(void)
 {
-	die("usage: dmenu [-bFfirv] [-noi] [-l lines] [-p prompt] [-h height] [-fn font] [-m monitor]\n"
+	die("usage: dmenu [-bdFfirv] [-noi] [-l lines] [-p prompt] [-h height] [-fn font] [-m monitor]\n"
 		"             [-nb color] [-nf color] [-sb color] [-sf color]\n"
 		"             [-nhb color] [-nhf color] [-shb color] [-shf color] [-w windowid]");
 }
@@ -1100,8 +1131,10 @@ int main(int argc, char *argv[])
 		}
 		else if (!strcmp(argv[i], "-b")) /* appears at the bottom of the screen */
 			topbar = 0;
+		else if (!strcmp(argv[i], "-d")) /* display-only items: never filtered or selected, Return returns the input */
+			display_only = 1;
 		else if (!strcmp(argv[i], "-F")) /* disables fuzzy matching */
-			fuzzy = 1;
+			fuzzy = 0;
 		else if (!strcmp(argv[i], "-f")) /* grabs keyboard before reading stdin */
 			fast = 1;
 		else if (!strcmp(argv[i], "-noi")) /* grabs keyboard before reading stdin */
